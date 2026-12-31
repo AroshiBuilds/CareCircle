@@ -1,0 +1,865 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f4f5ed">
+<title>CareCircle</title>
+
+<style>
+:root{
+ --bg:#f4f5ed;
+ --card:#ffffff;
+ --text:#25352c;
+ --muted:#829087;
+ --green:#527b65;
+ --dark:#244a38;
+ --border:#e3e8df;
+ --input:#f9faf6;
+}
+body.dark{
+ --bg:#17251e;
+ --card:#23362b;
+ --text:#edf5ef;
+ --muted:#a5b7aa;
+ --green:#8ab69a;
+ --dark:#c3e2cc;
+ --border:#3b5042;
+ --input:#1b2d22;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:Arial,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ min-height:100vh;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+
+.sidebar{
+ width:235px;
+ background:var(--card);
+ color:var(--text);
+ border-right:1px solid var(--border);
+ position:fixed;
+ height:100vh;
+ padding:25px 16px;
+ z-index:5;
+}
+.brand{
+ font-size:23px;
+ font-weight:bold;
+ margin:8px 8px 38px;
+ color:var(--text);
+}
+.brand span{color:var(--green)}
+.nav-item{
+ display:block;
+ width:100%;
+ border:0;
+ text-align:left;
+ padding:14px;
+ margin:5px 0;
+ border-radius:12px;
+ color:var(--text);
+ background:transparent;
+ font-size:14px;
+ transition:.2s;
+}
+.nav-item.active{
+ background:var(--green);
+ color:white;
+ font-weight:bold;
+}
+.nav-item:hover:not(.active){background:var(--input)}
+
+.main{
+ margin-left:235px;
+ padding:30px;
+ width:calc(100% - 235px);
+}
+.topbar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:25px;
+ gap:12px;
+}
+.topbar h1{font-size:25px}
+.theme{
+ border:1px solid var(--border);
+ background:var(--card);
+ color:var(--text);
+ padding:10px 14px;
+ border-radius:10px;
+}
+.page{display:none}
+.page.active{display:block}
+
+.welcome{
+ background:linear-gradient(120deg,#527b65,#315a43);
+ color:white;
+ border-radius:20px;
+ padding:28px;
+ margin-bottom:22px;
+}
+.welcome h2{font-size:24px;margin-bottom:9px}
+.welcome p{color:#e2eee4;line-height:1.5}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:15px;
+ margin-bottom:22px;
+}
+.stat,.card{
+ background:var(--card);
+ border:1px solid var(--border);
+ border-radius:17px;
+ padding:20px;
+}
+.stat small{color:var(--muted)}
+.stat h2{margin-top:10px;font-size:27px}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:18px;
+}
+.card{margin-bottom:18px}
+.card h3{margin-bottom:17px;font-size:17px}
+
+.form{display:grid;gap:12px}
+input,textarea{
+ width:100%;
+ padding:12px;
+ border-radius:10px;
+ border:1px solid var(--border);
+ background:var(--input);
+ color:var(--text);
+}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{resize:vertical;min-height:75px}
+
+.primary{
+ background:var(--green);
+ color:white;
+ border:0;
+ padding:12px 17px;
+ border-radius:10px;
+ font-weight:bold;
+}
+.primary:hover{filter:brightness(.94)}
+
+.list{display:grid;gap:10px}
+.item{
+ padding:14px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+}
+.item strong{display:block;margin-bottom:5px}
+.item small{color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:6px;flex-shrink:0}
+.actions button{
+ border:1px solid var(--border);
+ background:var(--input);
+ color:var(--text);
+ padding:7px 9px;
+ border-radius:8px;
+}
+.actions button:hover{border-color:var(--green)}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+
+.notice{
+ background:#fff5df;
+ color:#795b22;
+ padding:15px;
+ border-radius:12px;
+ line-height:1.5;
+ margin-top:15px;
+}
+body.dark .notice{background:#4c4029;color:#f4dca7}
+
+.moods{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+ margin-bottom:12px;
+}
+.mood{
+ padding:12px 15px;
+ border-radius:10px;
+ border:1px solid var(--border);
+ background:var(--input);
+ color:var(--text);
+}
+.mood.selected{
+ border:2px solid var(--green);
+ background:var(--card);
+}
+
+/* MODALS */
+.modal-overlay{
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,.65);
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+ z-index:1000;
+}
+.modal-overlay.show{display:flex}
+.modal{
+ width:100%;
+ max-width:460px;
+ max-height:90vh;
+ overflow-y:auto;
+ background:var(--card);
+ color:var(--text);
+ border:1px solid var(--border);
+ border-radius:20px;
+ padding:23px;
+ box-shadow:0 15px 50px rgba(0,0,0,.25);
+}
+.modal-header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:20px;
+}
+.modal-header h2{font-size:21px;color:var(--text)}
+.close-btn{
+ border:0;
+ background:var(--input);
+ color:var(--text);
+ border-radius:9px;
+ padding:8px 12px;
+ font-size:20px;
+}
+#editFields{display:grid;gap:9px}
+#editFields label{
+ display:block;
+ color:var(--text);
+ font-size:14px;
+ font-weight:600;
+ margin-top:5px;
+}
+#editFields input,#editFields textarea{
+ display:block;
+ width:100%;
+ background:var(--input);
+ color:var(--text);
+ border:1px solid var(--border);
+}
+.modal-actions{
+ display:flex;
+ gap:10px;
+ margin-top:20px;
+}
+.modal-actions button{flex:1}
+.cancel-btn{
+ background:var(--input);
+ color:var(--text);
+ border:1px solid var(--border);
+ padding:12px;
+ border-radius:10px;
+}
+.delete-message{
+ color:var(--muted);
+ font-size:14px;
+ line-height:1.6;
+ margin:8px 0 15px;
+}
+.delete-confirm{background:#c65353}
+.delete-confirm:hover{background:#a93e3e}
+
+@media(max-width:750px){
+ .sidebar{
+  width:100%;
+  height:auto;
+  bottom:0;
+  top:auto;
+  z-index:50;
+  padding:8px 5px;
+  display:flex;
+  align-items:center;
+  overflow-x:auto;
+  background:var(--card);
+  border-top:1px solid var(--border);
+  border-right:0;
+ }
+ .brand{display:none}
+ .nav-item{
+  min-width:90px;
+  margin:0 3px;
+  padding:11px 7px;
+  text-align:center;
+  font-size:11px;
+  color:var(--text);
+  white-space:normal;
+ }
+ .nav-item.active{
+  background:var(--green);
+  color:white;
+ }
+ .main{
+  margin:0;
+  width:100%;
+  padding:20px 14px 100px;
+ }
+ .grid{grid-template-columns:1fr}
+ .stats{gap:8px}
+ .stat{padding:13px 9px}
+ .stat h2{font-size:22px}
+ .stat small{font-size:11px}
+ .topbar h1{font-size:21px}
+ .welcome{padding:22px}
+}
+@media(max-width:390px){
+ .actions{flex-direction:column}
+ .nav-item{min-width:82px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+ <div class="brand">Care<span>Circle</span></div>
+ <button class="nav-item active" data-page="dashboard">⌂ Dashboard</button>
+ <button class="nav-item" data-page="tasks">☑ Care Tasks</button>
+ <button class="nav-item" data-page="medicines">✚ Medicines</button>
+ <button class="nav-item" data-page="appointments">▣ Appointments</button>
+ <button class="nav-item" data-page="contacts">☎ Contacts</button>
+ <button class="nav-item" data-page="checkin">♡ Daily Check-in</button>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+ <h1 id="pageTitle">Dashboard</h1>
+ <button class="theme" id="themeBtn">☾ Dark mode</button>
+</header>
+
+<section class="page active" id="dashboard">
+ <div class="welcome">
+  <h2>Care starts with little things.</h2>
+  <p>Keep your family's care routine organised, one day at a time.</p>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><small>Care Tasks</small><h2 id="taskCount">0</h2></div>
+  <div class="stat"><small>Medicines</small><h2 id="medicineCount">0</h2></div>
+  <div class="stat"><small>Appointments</small><h2 id="appointmentCount">0</h2></div>
+ </div>
+
+ <div class="grid">
+  <div class="card">
+   <h3>Care Tasks</h3>
+   <div id="dashTasks" class="list"></div>
+  </div>
+  <div class="card">
+   <h3>Upcoming Appointments</h3>
+   <div id="dashAppointments" class="list"></div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Latest Daily Check-in</h3>
+  <div id="dashCheckin" class="empty">No check-in saved yet.</div>
+ </div>
+</section>
+
+<section class="page" id="tasks">
+ <div class="card">
+  <h3>Add a care task</h3>
+  <form class="form" id="taskForm">
+   <input id="taskName" placeholder="Task name" required>
+   <input id="taskTime" type="time" required>
+   <textarea id="taskDetails" placeholder="Additional details"></textarea>
+   <button class="primary">Add Task</button>
+  </form>
+ </div>
+ <div class="card">
+  <h3>All Care Tasks</h3>
+  <div class="list" id="taskList"></div>
+ </div>
+</section>
+
+<section class="page" id="medicines">
+ <div class="card">
+  <h3>Add medicine reminder</h3>
+  <form class="form" id="medicineForm">
+   <input id="medicineName" placeholder="Medicine name" required>
+   <input id="medicineTime" type="time" required>
+   <textarea id="medicineNotes" placeholder="Notes / instructions"></textarea>
+   <button class="primary">Add Medicine</button>
+  </form>
+ </div>
+ <div class="card">
+  <h3>Medicine List</h3>
+  <div class="list" id="medicineList"></div>
+ </div>
+ <div class="notice">
+  Medicine entries are records only. This prototype does not send medication alerts.
+ </div>
+</section>
+
+<section class="page" id="appointments">
+ <div class="card">
+  <h3>Schedule appointment</h3>
+  <form class="form" id="appointmentForm">
+   <input id="doctorName" placeholder="Doctor / Clinic name" required>
+   <input id="appointmentDate" type="date" required>
+   <input id="appointmentTime" type="time" required>
+   <textarea id="appointmentNotes" placeholder="Appointment notes"></textarea>
+   <button class="primary">Add Appointment</button>
+  </form>
+ </div>
+ <div class="card">
+  <h3>All Appointments</h3>
+  <div class="list" id="appointmentList"></div>
+ </div>
+</section>
+
+<section class="page" id="contacts">
+ <div class="card">
+  <h3>Add emergency contact</h3>
+  <form class="form" id="contactForm">
+   <input id="contactName" placeholder="Contact name" required>
+   <input id="contactRelation" placeholder="Relationship" required>
+   <input id="contactPhone" type="tel" placeholder="Phone number" required>
+   <button class="primary">Add Contact</button>
+  </form>
+  <div class="notice">
+   This is a personal contact list, not an emergency response service.
+  </div>
+ </div>
+ <div class="card">
+  <h3>Emergency Contacts</h3>
+  <div class="list" id="contactList"></div>
+ </div>
+</section>
+
+<section class="page" id="checkin">
+ <div class="card">
+  <h3>How are they feeling today?</h3>
+  <div class="moods">
+   <button class="mood" data-mood="Good" type="button">☺ Good</button>
+   <button class="mood" data-mood="Okay" type="button">◉ Okay</button>
+   <button class="mood" data-mood="Not well" type="button">♡ Not well</button>
+  </div>
+  <textarea id="checkinNotes" placeholder="Add a note"></textarea>
+  <button class="primary" id="saveCheckin" type="button" style="margin-top:12px">
+   Save Check-in
+  </button>
+ </div>
+ <div class="card">
+  <h3>Check-in History</h3>
+  <div id="checkinHistory" class="list"></div>
+ </div>
+</section>
+
+</main>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editOverlay">
+ <div class="modal">
+  <div class="modal-header">
+   <h2>Edit Details</h2>
+   <button class="close-btn" id="closeModal" type="button">×</button>
+  </div>
+  <form id="editForm">
+   <div id="editFields"></div>
+   <div class="modal-actions">
+    <button type="button" class="cancel-btn" id="cancelEdit">Cancel</button>
+    <button type="submit" class="primary">Save Changes</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteOverlay">
+ <div class="modal">
+  <div class="modal-header">
+   <h2>Delete Item?</h2>
+   <button class="close-btn" id="closeDelete" type="button">×</button>
+  </div>
+  <p class="delete-message">
+   Are you sure you want to delete this item?
+   This action cannot be undone.
+  </p>
+  <div class="modal-actions">
+   <button type="button" class="cancel-btn" id="cancelDelete">Cancel</button>
+   <button type="button" class="primary delete-confirm" id="confirmDelete">Delete</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let data;
+try{
+ data=JSON.parse(localStorage.getItem("careCircleData")) || {};
+}catch(e){
+ data={};
+}
+
+["tasks","medicines","appointments","contacts","checkins"].forEach(k=>{
+ if(!Array.isArray(data[k]))data[k]=[];
+});
+
+function save(){
+ localStorage.setItem("careCircleData",JSON.stringify(data));
+ render();
+}
+
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ })[c]);
+}
+
+/* NAVIGATION */
+document.querySelectorAll(".nav-item").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".page").forEach(p=>{
+   p.classList.toggle("active",p.id===btn.dataset.page);
+  });
+  document.querySelectorAll(".nav-item").forEach(b=>{
+   b.classList.toggle("active",b===btn);
+  });
+  $("pageTitle").textContent=btn.textContent.trim();
+ });
+});
+
+/* THEME */
+$("themeBtn").addEventListener("click",()=>{
+ const dark=document.body.classList.toggle("dark");
+ $("themeBtn").textContent=dark?"☀ Light mode":"☾ Dark mode";
+ localStorage.setItem("careCircleDark",dark);
+});
+
+if(localStorage.getItem("careCircleDark")==="true"){
+ document.body.classList.add("dark");
+ $("themeBtn").textContent="☀ Light mode";
+}
+
+/* ADD ITEMS */
+function addItem(formId,key,fields){
+ $(formId).addEventListener("submit",e=>{
+  e.preventDefault();
+  const item={id:Date.now()};
+  fields.forEach(([id,field])=>{
+   item[field]=$(id).value;
+  });
+  data[key].push(item);
+  e.target.reset();
+  save();
+ });
+}
+
+addItem("taskForm","tasks",[
+ ["taskName","name"],
+ ["taskTime","time"],
+ ["taskDetails","details"]
+]);
+
+addItem("medicineForm","medicines",[
+ ["medicineName","name"],
+ ["medicineTime","time"],
+ ["medicineNotes","notes"]
+]);
+
+addItem("appointmentForm","appointments",[
+ ["doctorName","name"],
+ ["appointmentDate","date"],
+ ["appointmentTime","time"],
+ ["appointmentNotes","notes"]
+]);
+
+addItem("contactForm","contacts",[
+ ["contactName","name"],
+ ["contactRelation","relation"],
+ ["contactPhone","phone"]
+]);
+
+/* EDIT */
+const config={
+ tasks:[
+  ["name","Task Name","text"],
+  ["time","Time","time"],
+  ["details","Details","textarea"]
+ ],
+ medicines:[
+  ["name","Medicine Name","text"],
+  ["time","Reminder Time","time"],
+  ["notes","Notes","textarea"]
+ ],
+ appointments:[
+  ["name","Doctor / Clinic","text"],
+  ["date","Appointment Date","date"],
+  ["time","Appointment Time","time"],
+  ["notes","Notes","textarea"]
+ ],
+ contacts:[
+  ["name","Contact Name","text"],
+  ["relation","Relationship","text"],
+  ["phone","Phone Number","tel"]
+ ]
+};
+
+let editKey=null;
+let editId=null;
+
+function openEdit(key,id){
+ const item=data[key].find(x=>String(x.id)===String(id));
+ if(!item || !config[key])return;
+
+ editKey=key;
+ editId=id;
+ $("editFields").innerHTML="";
+
+ config[key].forEach(([field,label,type])=>{
+  const wrapper=document.createElement("div");
+  const title=document.createElement("label");
+  title.textContent=label;
+
+  let input;
+  if(type==="textarea"){
+   input=document.createElement("textarea");
+  }else{
+   input=document.createElement("input");
+   input.type=type;
+  }
+
+  input.name=field;
+  input.value=item[field]??"";
+
+  if(["name","time","date","phone","relation"].includes(field)){
+   input.required=true;
+  }
+
+  wrapper.append(title,input);
+  $("editFields").append(wrapper);
+ });
+
+ $("editOverlay").classList.add("show");
+}
+
+function closeEdit(){
+ $("editOverlay").classList.remove("show");
+ $("editFields").innerHTML="";
+ editKey=null;
+ editId=null;
+}
+
+$("closeModal").addEventListener("click",closeEdit);
+$("cancelEdit").addEventListener("click",closeEdit);
+
+$("editOverlay").addEventListener("click",e=>{
+ if(e.target===$("editOverlay"))closeEdit();
+});
+
+$("editForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ if(editKey===null || editId===null)return;
+
+ const item=data[editKey].find(x=>String(x.id)===String(editId));
+ if(!item)return;
+
+ config[editKey].forEach(([field])=>{
+  const input=$("editForm").elements.namedItem(field);
+  if(input)item[field]=input.value;
+ });
+
+ save();
+ closeEdit();
+});
+
+/* DELETE */
+let deleteKey=null;
+let deleteId=null;
+
+function removeItem(key,id){
+ deleteKey=key;
+ deleteId=id;
+ $("deleteOverlay").classList.add("show");
+}
+
+function closeDeleteModal(){
+ $("deleteOverlay").classList.remove("show");
+ deleteKey=null;
+ deleteId=null;
+}
+
+$("closeDelete").addEventListener("click",closeDeleteModal);
+$("cancelDelete").addEventListener("click",closeDeleteModal);
+
+$("deleteOverlay").addEventListener("click",e=>{
+ if(e.target===$("deleteOverlay")){
+  closeDeleteModal();
+ }
+});
+
+$("confirmDelete").addEventListener("click",()=>{
+ if(deleteKey===null || deleteId===null)return;
+
+ data[deleteKey]=data[deleteKey].filter(
+  x=>String(x.id)!==String(deleteId)
+ );
+
+ save();
+ closeDeleteModal();
+});
+
+/* DAILY CHECK-IN */
+let selectedMood="";
+
+document.querySelectorAll(".mood").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  selectedMood=btn.dataset.mood;
+  document.querySelectorAll(".mood").forEach(b=>{
+   b.classList.toggle("selected",b===btn);
+  });
+ });
+});
+
+$("saveCheckin").addEventListener("click",()=>{
+ if(!selectedMood){
+  alert("Please select a mood.");
+  return;
+ }
+
+ data.checkins.unshift({
+  id:Date.now(),
+  mood:selectedMood,
+  notes:$("checkinNotes").value,
+  date:new Date().toLocaleDateString()
+ });
+
+ selectedMood="";
+ $("checkinNotes").value="";
+
+ document.querySelectorAll(".mood").forEach(b=>{
+  b.classList.remove("selected");
+ });
+
+ save();
+});
+
+/* RENDER */
+function renderList(key,target,template){
+ const el=$(target);
+
+ if(!data[key].length){
+  el.innerHTML='<p class="empty">Nothing added yet.</p>';
+  return;
+ }
+
+ el.innerHTML=data[key].map(template).join("");
+}
+
+function actions(key,item){
+ return `<div class="actions">
+ <button onclick="openEdit('${key}',${Number(item.id)})">Edit</button>
+ <button onclick="removeItem('${key}',${Number(item.id)})">Delete</button>
+ </div>`;
+}
+
+function render(){
+ $("taskCount").textContent=data.tasks.length;
+ $("medicineCount").textContent=data.medicines.length;
+ $("appointmentCount").textContent=data.appointments.length;
+
+ renderList("tasks","taskList",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.time)} · ${safe(x.details)}</small>
+  </div>
+  ${actions("tasks",x)}
+ </div>`);
+
+ renderList("medicines","medicineList",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.time)} · ${safe(x.notes)}</small>
+  </div>
+  ${actions("medicines",x)}
+ </div>`);
+
+ renderList("appointments","appointmentList",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.date)} · ${safe(x.time)} · ${safe(x.notes)}</small>
+  </div>
+  ${actions("appointments",x)}
+ </div>`);
+
+ renderList("contacts","contactList",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.relation)} · ${safe(x.phone)}</small>
+  </div>
+  ${actions("contacts",x)}
+ </div>`);
+
+ renderList("tasks","dashTasks",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.time)}</small>
+  </div>
+ </div>`);
+
+ renderList("appointments","dashAppointments",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.name)}</strong>
+   <small>${safe(x.date)} · ${safe(x.time)}</small>
+  </div>
+ </div>`);
+
+ if(data.checkins.length){
+  const c=data.checkins[0];
+  $("dashCheckin").textContent=c.mood+" — "+c.date;
+ }else{
+  $("dashCheckin").textContent="No check-in saved yet.";
+ }
+
+ renderList("checkins","checkinHistory",x=>`
+ <div class="item">
+  <div>
+   <strong>${safe(x.mood)}</strong>
+   <small>${safe(x.date)} · ${safe(x.notes)}</small>
+  </div>
+  <div class="actions">
+   <button onclick="removeItem('checkins',${Number(x.id)})">Delete</button>
+  </div>
+ </div>`);
+}
+
+render();
+</script>
+</body>
+</html>
